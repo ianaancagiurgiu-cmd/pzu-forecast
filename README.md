@@ -322,3 +322,21 @@ O regulă de „sări peste ziua slabă” nu a adus nimic: programarea optimă 
 În producție: `model.fit_shape` (abaterea fiecărui interval față de media zilei) se antrenează odată cu modelul (`CONFIG = "pair365-v2"`),
 coloana `battery_price` se salvează la fiecare prognoză, iar `/api/v1/battery?date=` dă programul bateriei de referință și, după publicarea
 prețului oficial, câștigul realizat, cel maxim și cel al unei programări după media pe 7 zile. Dashboard: secțiunea „Mod baterie”.
+
+## Zile reci și scumpe (`scripts/cold_spike_experiment.py`, 399 de zile, dec 2026): neadoptat
+
+După saltul de pe 3 dec 2026 (524 €/MWh, eroare 184), am testat trei idei, walk-forward ca în producție:
+
+| Variantă | MAE | iarna | cele mai scumpe 10% zile | 3 dec | baterie |
+|---|---|---|---|---|---|
+| v3 (producție) | 24,32 | 25,23 | 43,64 | 181 | 81,2% |
+| + frig × lipsa vântului (grade de încălzire UE × vânt NV slab) | 24,27 | 25,08 | 42,70 | 170 | 81,4% |
+| + gaz TTF (închiderea din D-2, schimbarea pe 7 zile) | 24,14 | 25,57 | 40,98 | 181 | 81,5% |
+| model relativ (preț / media pe 7 zile) | 26,23 | 27,66 | 46,88 | 198 | 81,4% |
+| media v3 + relativ | 24,57 | 25,66 | 43,62 | 189 | 81,9% |
+| media (v3 + relativ), cu frig + gaz | 24,39 | 25,80 | 41,08 | 182 | 81,8% |
+
+Câștigurile față de v3 sunt în zgomot (frig: +0,05 ± 0,16; gaz: +0,18 ± 0,31, dar −0,34 iarna; relativ: −1,91 ± 0,72).
+Frigul și vântul erau deja în model; gazul s-a triplat în 2026 (28–34 → ~85 €/MWh), dar lent, iar nivelul e deja prins
+prin prețurile recente. Saltul de pe 3 dec (regional: Germania 236 → 556) rămâne ratat de toate variantele.
+De retestat gazul când se adună mai multe zile cu gaz scump (pe zilele scumpe: 43,6 → 41,0, nesemnificativ încă).
