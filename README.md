@@ -340,3 +340,22 @@ Câștigurile față de v3 sunt în zgomot (frig: +0,05 ± 0,16; gaz: +0,18 ± 0
 Frigul și vântul erau deja în model; gazul s-a triplat în 2026 (28–34 → ~85 €/MWh), dar lent, iar nivelul e deja prins
 prin prețurile recente. Saltul de pe 3 dec (regional: Germania 236 → 556) rămâne ratat de toate variantele.
 De retestat gazul când se adună mai multe zile cu gaz scump (pe zilele scumpe: 43,6 → 41,0, nesemnificativ încă).
+
+## Vremea „așa cum era prognozată cu o zi înainte” și nesiguranța între modele (`scripts/prevruns_experiment.py`): neadoptat
+
+Idee din proiectul RoofCast: antrenarea pe Open-Meteo Previous Runs (valoarea din rularea modelului meteo de cu 1 sau 2
+zile înainte), nu pe „historical forecast”. Date: `scripts/fetch_weather_prevruns.py` (workflow `Fetch weather previous
+runs`), 23 de puncte, din oct 2024, plus ECMWF / ICON / GFS separat. 399 de zile walk-forward; ziua testată folosește
+mereu vremea de cu o zi înainte (ce avem dimineața), cu excepția A0.
+
+| Variantă | MAE | iarna | ultimele 30 de zile | baterie |
+|---|---|---|---|---|
+| A0 antrenat și testat pe historical (testele de până acum) | 24,16 | 24,69 | 39,34 | 81,7% |
+| A antrenat pe historical, testat pe vremea de cu o zi înainte (≈ producția) | 24,11 | 24,67 | 40,46 | 81,8% |
+| B antrenat pe vremea de cu o zi înainte | 24,27 | 24,77 | 40,66 | 81,2% |
+| C antrenat pe vremea de cu două zile înainte | 24,37 | 24,98 | 41,54 | 81,8% |
+| D B + nesiguranța vremii (abaterea între ECMWF, ICON, GFS) | 24,06 | 24,63 | 39,96 | 81,3% |
+
+Față de A: B −0,16 ± 0,24, C −0,26 ± 0,33, D +0,05 ± 0,31: nimic. Concluzie utilă: A0 ≈ A, deci testele noastre
+nu sunt înfrumusețate de vremea arhivată; diferența dintre MAE pe 400 de zile (~24) și MAE live (~40) vine din perioadă
+(ultimele 30 de zile au și în test ~40: prețuri mari, volatile), nu din metoda de test.
