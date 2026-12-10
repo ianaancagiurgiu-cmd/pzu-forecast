@@ -359,3 +359,20 @@ mereu vremea de cu o zi înainte (ce avem dimineața), cu excepția A0.
 Față de A: B −0,16 ± 0,24, C −0,26 ± 0,33, D +0,05 ± 0,31: nimic. Concluzie utilă: A0 ≈ A, deci testele noastre
 nu sunt înfrumusețate de vremea arhivată; diferența dintre MAE pe 400 de zile (~24) și MAE live (~40) vine din perioadă
 (ultimele 30 de zile au și în test ~40: prețuri mari, volatile), nu din metoda de test.
+
+## Alt tip de model: liniar (LEAR), ansamblu, reglaj de nivel (`scripts/model_family_experiment.py`, 399 de zile, dec 2026): neadoptat
+
+După ratările din 7 și 10 dec (saltul de pe 10 dec a fost regional: HU 513, BG 468, în timp ce DE a scăzut la 182).
+Walk-forward pe 399 de zile (7 nov 2025 – 10 dec 2026), fereastră 365 de zile, reantrenare săptămânală pentru toate variantele;
+ponderile au fost fixate dinainte. MAE în €/MWh; „salt” = zile cu media zilei la peste 20% față de ziua precedentă (136 de zile).
+
+| Variantă | MAE | zile cu salt | zile stabile | ±20% | baterie % |
+|---|---|---|---|---|---|
+| Modelul actual (LightGBM pereche) | **25,3** | **31,7** | **22,0** | **74,0** | 80,9 |
+| LEAR (Lasso pe fiecare oră, asinh) | 35,1 | 40,6 | 32,2 | 63,5 | 75,2 |
+| Media model actual + LEAR | 27,1 | 32,8 | 24,2 | 71,1 | 79,0 |
+| Nivel tras 30% spre media ultimelor 3 zile | 26,5 | 35,1 | 22,1 | 71,4 | 81,0 |
+| LEAR cu fereastră de 84 de zile | 64,9 | 70,9 | 61,7 | 47,5 | 54,6 |
+
+Modelul actual e mai bun decât fiecare variantă, cu interval de încredere 95% care nu atinge zero (ex. ansamblul: −1,8 ± 0,9),
+inclusiv pe zilele cu salt. Ansamblul a fost mai bun tocmai pe 7 și 10 dec (84 și 136 față de 121 și 183), dar pierde pe ansamblu.
