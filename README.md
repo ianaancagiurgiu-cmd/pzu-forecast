@@ -376,3 +376,17 @@ ponderile au fost fixate dinainte. MAE în €/MWh; „salt” = zile cu media z
 
 Modelul actual e mai bun decât fiecare variantă, cu interval de încredere 95% care nu atinge zero (ex. ansamblul: −1,8 ± 0,9),
 inclusiv pe zilele cu salt. Ansamblul a fost mai bun tocmai pe 7 și 10 dec (84 și 136 față de 121 și 183), dar pierde pe ansamblu.
+
+## Vântul din sud-estul Europei (`scripts/se_wind_experiment.py`, 399 de zile, dec 2026): neadoptat
+
+Pe 10 dec saltul a fost în sud-est (HU 513, RO 483, BG 468), în timp ce Germania a scăzut la 182. Eroarea modelului
+corelează −0,19 cu schimbarea vântului prognozat în BG/RS/Dobrogea și −0,22 cu schimbarea prognozei eoliene RO (ENTSO-E).
+Walk-forward, fereastră 365 de zile, reantrenare săptămânală:
+
+| Variantă | MAE | Ultimele 30 de zile | 10 dec | Câștig față de v3 |
+|---|---|---|---|---|
+| v3 (în producție) | 25,29 | 50,46 | 183,1 | – |
+| + vânt sud-est, media zilei și schimbarea (Open-Meteo, cunoscut dimineața) | 25,13 | 50,10 | 164,1 | +0,15 ± 0,29 |
+| + prognoza eoliană RO ENTSO-E (limită: nepublicată dimineața) | 24,88 | 48,39 | 151,1 | +0,41 ± 0,35 |
+
+Câștigul cu date disponibile dimineața nu e semnificativ. Rămâne netestată capacitatea interconexiunilor (JAO, flow-based).
