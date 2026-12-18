@@ -85,6 +85,8 @@ td:first-child,th:first-child{text-align:left}
 tr.hl td{background:var(--cheap)}tr.hd td{background:var(--dear)}
 .err{display:inline-block;min-width:48px;padding:1px 6px;border-radius:4px}
 .split{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.dvsplit{grid-template-columns:1fr 1fr;align-items:start;margin-bottom:14px}
+#adays tr.sel td{background:var(--band);font-weight:600}.dvsplit .card{margin:0}.dvsplit>*{min-width:0}
 @media (max-width:860px){.split{grid-template-columns:1fr}.heat{grid-template-columns:34px repeat(24,1fr)}.heat .hd:nth-child(odd){visibility:hidden}}
 .list{display:flex;flex-direction:column;gap:8px}
 .win{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
@@ -162,12 +164,27 @@ async function j(u){
 </header>
 <div id="err"></div>
 
+<div class="split dvsplit">
+<section class="card" aria-labelledby="dvtitle">
+  <div class="card-h"><div><h2 id="dvtitle">Cât de bine a mers prognoza: pe zile</h2><div class="sub">ultimele 14 zile · click pe o zi ca să vezi orele ei</div></div></div>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Zi</th><th>Real</th><th>Prognoză</th><th>Abatere</th><th>Media 7 zile ar fi avut</th></tr></thead><tbody id="adays"></tbody></table></div>
+  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Media 7 zile ar fi avut” e abaterea metodei simple de comparație (media ultimei săptămâni), ca să se vadă dacă modelul a fost mai bun.</p>
+</section>
+<section class="card" aria-labelledby="hdtitle">
+  <div class="card-h"><div><h2 id="hdtitle">Cât de bine a mers prognoza: pe ore</h2><div class="sub" id="hdsub"></div></div></div>
+  <div id="hdbody"></div>
+  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Fiecare oră e media celor 4 intervale de 15 minute. Când prețul real e sub 20 €/MWh procentul nu are sens (o diferență mică dă sute de procente), așa că acolo culoarea se ia după diferența în €/MWh (sub 10, 10–20, peste 20).</p>
+</section>
+</div>
+
+
 <section class="card" aria-labelledby="dtitle">
   <div class="card-h" style="margin-bottom:0">
     <div><h2 id="dtitle">–</h2><div class="status" id="status"></div></div>
   </div>
   <div class="events" id="events"></div>
 </section>
+
 
 <div class="kpis" id="kpis"></div>
 
@@ -183,12 +200,6 @@ async function j(u){
   <div class="legend" id="legend"></div>
   <div class="chartwrap" id="cwrap"><div id="chart"></div><div class="tip" id="tip" role="status"></div></div>
   <p class="note" id="cnote">Banda albastră: intervalul în care prețul real ar trebui să cadă în 9 cazuri din 10. Zonele colorate pe fundal marchează cele mai ieftine și cele mai scumpe 2 ore consecutive.</p>
-</section>
-
-<section class="card" aria-labelledby="hdtitle">
-  <div class="card-h"><div><h2 id="hdtitle">Pe ore: prognoză față de real</h2><div class="sub" id="hdsub"></div></div></div>
-  <div id="hdbody"></div>
-  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Fiecare oră e media celor 4 intervale de 15 minute. Când prețul real e sub 20 €/MWh procentul nu are sens (o diferență mică dă sute de procente), așa că acolo culoarea se ia după diferența în €/MWh (sub 10, 10–20, peste 20).</p>
 </section>
 
 <section class="card" aria-labelledby="rtitle">
@@ -252,9 +263,6 @@ async function j(u){
   <div class="kpis" id="akpis" style="margin-bottom:8px"></div>
   <div class="legend" id="alegend"></div>
   <div class="chartwrap" id="awrap"><div id="achart"></div><div class="tip" id="atip" role="status"></div></div>
-  <h2 style="margin:18px 0 8px">Media zilei: prognoză față de real, ultimele 14 zile</h2>
-  <div class="tbl" style="max-height:none"><table><thead><tr><th>Zi</th><th>Real</th><th>Prognoză</th><th>Abatere</th><th>Abatere media 7 zile</th><th>Eroare pe interval</th></tr></thead><tbody id="adays"></tbody></table></div>
-  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Eroare pe interval” e media erorilor pe cele 96 de intervale de 15 minute și arată dacă a prins și orele.</p>
   <h2 style="margin:18px 0 8px">Pe etape ale modelului</h2>
   <div class="tbl" style="max-height:none"><table><thead><tr><th>Etapa</th><th>Zile</th><th>Eroare prognoză</th><th>Eroare media 7 zile</th><th>Mai bună cu</th><th>Abaterea mediei zilei</th><th>Real în banda 90%</th><th>Făcute la timp</th></tr></thead><tbody id="phases"></tbody></table></div>
   <p class="note">Eroare medie = cu cât s-a înșelat prognoza, în medie, pe fiecare interval de 15 minute (€/MWh); mai mic e mai bine. Linia continuă e media ultimelor 7 zile, ca să se vadă tendința peste zgomotul zilnic. „Media 7 zile” e metoda simplă de comparație: prețul de la aceeași oră, mediat pe ultima săptămână. Barele estompate sunt zile prognozate după închiderea pieței (13:00). Etapele scurte au puține zile, deci cifrele lor se pot schimba mult; piața a fost și ea foarte agitată în noiembrie.</p>
@@ -544,10 +552,11 @@ function renderPhases(items){
 function renderDays(all){
   const tb=$("adays");tb.textContent="";
   all.filter(x=>x.day_dev_pct!=null).slice(-14).reverse().forEach(x=>{const tr=document.createElement("tr");
-    [shortDay(x.forecast_date),f1(x.day_mean_real),f1(x.day_mean_pred),pct(x.day_dev_pct),pct(x.day_dev_pct_mean7d),f1(x.mae)].forEach((v,k)=>{
+    [shortDay(x.forecast_date),f1(x.day_mean_real),f1(x.day_mean_pred),pct(x.day_dev_pct),pct(x.day_dev_pct_mean7d)].forEach((v,k)=>{
       const td=document.createElement("td");
       if(k===3)td.append(chip(v,devCls(x.day_dev_pct,x.day_mean_pred-x.day_mean_real,x.day_mean_real)));else td.textContent=v;
       tr.append(td)});
+    if(x.forecast_date===S.day)tr.className="sel";
     tr.style.cursor="pointer";tr.onclick=()=>{if(S.dates.includes(x.forecast_date))selectDay(x.forecast_date)};tb.append(tr)});
 }
 function renderAccuracy(a){
@@ -708,7 +717,7 @@ async function selectDay(day){
     S.f=f;S.s=s;
     if(STATIC){$("csv").href=csvLink(f);$("csv").download=`prognoza_pzu_${day}.csv`;$("xlsx").style.display="none"}
     else{$("csv").href=`/api/v1/forecast/pzu/export?date=${day}&format=csv`;$("xlsx").href=`/api/v1/forecast/pzu/export?date=${day}&format=xlsx`}
-    renderStatus(f);renderKpis(f,prevF);drawMain();renderHeat();renderWindows();renderHourDev();renderTable();renderVersions(day);renderBattery(day);
+    renderStatus(f);renderKpis(f,prevF);drawMain();renderHeat();renderWindows();renderHourDev();if(S.acc)renderDays(S.acc.items||[]);renderTable();renderVersions(day);renderBattery(day);
     $("events").textContent="";loadRegion(day);
     if(S.acc)renderAccuracy(S.acc);
     try{history.replaceState(null,"","#"+day)}catch(e){}
