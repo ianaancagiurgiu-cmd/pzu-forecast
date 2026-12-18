@@ -121,6 +121,7 @@ const STATIC=typeof window.PZU_DATA!=="undefined";
 const f1=v=>v==null||isNaN(v)?"–":Number(v).toLocaleString("ro-RO",{minimumFractionDigits:1,maximumFractionDigits:1});
 const f0=v=>v==null||isNaN(v)?"–":Math.round(v).toLocaleString("ro-RO");
 const sgn=v=>(v>0?"+":v<0?"−":"")+f1(Math.abs(v));
+const pct=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+f1(Math.abs(v))+"%";
 const hhmm=s=>s.slice(11,16);
 const DOW=["duminică","luni","marți","miercuri","joi","vineri","sâmbătă"],MON=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
 const niceDay=d=>{const x=new Date(d+"T12:00:00");return `${DOW[x.getDay()]}, ${x.getDate()} ${MON[x.getMonth()]} ${x.getFullYear()}`};
@@ -240,8 +241,11 @@ async function j(u){
   <div class="kpis" id="akpis" style="margin-bottom:8px"></div>
   <div class="legend" id="alegend"></div>
   <div class="chartwrap" id="awrap"><div id="achart"></div><div class="tip" id="atip" role="status"></div></div>
+  <h2 style="margin:18px 0 8px">Media zilei: prognoză față de real, ultimele 14 zile</h2>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Zi</th><th>Real</th><th>Prognoză</th><th>Abatere</th><th>Abatere media 7 zile</th><th>Eroare pe interval</th></tr></thead><tbody id="adays"></tbody></table></div>
+  <p class="note">Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Eroare pe interval” e media erorilor pe cele 96 de intervale de 15 minute și arată dacă a prins și orele.</p>
   <h2 style="margin:18px 0 8px">Pe etape ale modelului</h2>
-  <div class="tbl" style="max-height:none"><table><thead><tr><th>Etapa</th><th>Zile</th><th>Eroare prognoză</th><th>Eroare media 7 zile</th><th>Mai bună cu</th><th>Real în banda 90%</th><th>Făcute la timp</th></tr></thead><tbody id="phases"></tbody></table></div>
+  <div class="tbl" style="max-height:none"><table><thead><tr><th>Etapa</th><th>Zile</th><th>Eroare prognoză</th><th>Eroare media 7 zile</th><th>Mai bună cu</th><th>Abaterea mediei zilei</th><th>Real în banda 90%</th><th>Făcute la timp</th></tr></thead><tbody id="phases"></tbody></table></div>
   <p class="note">Eroare medie = cu cât s-a înșelat prognoza, în medie, pe fiecare interval de 15 minute (€/MWh); mai mic e mai bine. Linia continuă e media ultimelor 7 zile, ca să se vadă tendința peste zgomotul zilnic. „Media 7 zile” e metoda simplă de comparație: prețul de la aceeași oră, mediat pe ultima săptămână. Barele estompate sunt zile prognozate după închiderea pieței (13:00). Etapele scurte au puține zile, deci cifrele lor se pot schimba mult; piața a fost și ea foarte agitată în noiembrie.</p>
 </section>
 
@@ -334,6 +338,8 @@ function renderKpis(f,prevF){
     const inb=a.filter(x=>x.actual_price>=x.ci_90_lower&&x.actual_price<=x.ci_90_upper).length/a.length*100;
     el.append(kpi("Eroare medie a zilei",f1(mae),"€/MWh",ref!=null?`media pe 7 zile: ${f1(ref)} ${mae<=ref?"(modelul mai bun)":"(media mai bună)"}`:null));
     el.append(kpi("Real în banda de 90%",f0(inb),"%","ținta: 90%"));
+    const dev=100*(mean/rm-1),m7=a.every(x=>x.mean_7d_price!=null)?a.reduce((s,x)=>s+x.mean_7d_price,0)/a.length:null;
+    el.append(kpi("Abaterea mediei zilei",pct(dev),"",`prognoză ${f1(mean)} · real ${f1(rm)} €/MWh`+(m7!=null?` · media 7 zile: ${pct(100*(m7/rm-1))}`:"")));
   }
 }
 
@@ -500,22 +506,37 @@ function renderPhases(items){
   const tb=$("phases");tb.textContent="";
   EVENTS.forEach((e,i)=>{const nx=EVENTS[i+1],xs=items.filter(x=>x.forecast_date>=e.d&&(!nx||x.forecast_date<nx.d));if(!xs.length)return;
     const m=avgOf(xs,"mae"),r=avgOf(xs,"mae_mean7d"),g=r?(1-m/r)*100:null,ot=xs.filter(x=>x.on_time===true).length;
+    const dv=xs.filter(x=>x.day_dev_pct!=null).map(x=>Math.abs(x.day_dev_pct)),dvm=dv.length?dv.reduce((s,v)=>s+v,0)/dv.length:null;
     const tr=document.createElement("tr");
     const end=nx?addDays(nx.d,-1):xs[xs.length-1].forecast_date;
-    [`${e.t} (${shortDay(e.d)}${end!==e.d?" – "+shortDay(end):""})`,String(xs.length),f1(m),f1(r),g==null?"–":(g>=0?"":"−")+f0(Math.abs(g))+"%",f0(100*avgOf(xs,"coverage_90"))+"%",`${ot}/${xs.length}`]
+    [`${e.t} (${shortDay(e.d)}${end!==e.d?" – "+shortDay(end):""})`,String(xs.length),f1(m),f1(r),g==null?"–":(g>=0?"":"−")+f0(Math.abs(g))+"%",dvm==null?"–":f1(dvm)+"%",f0(100*avgOf(xs,"coverage_90"))+"%",`${ot}/${xs.length}`]
       .forEach((v,k)=>{const td=document.createElement("td");td.textContent=v;if(k===0){td.style.whiteSpace="normal";td.style.textAlign="left";td.style.minWidth="230px"}
         if(k===4&&g!=null){td.style.fontWeight="600";td.style.color=g>=0?css("--goodtx"):css("--crit")}tr.append(td)});
     tb.append(tr)});
+}
+function renderDays(all){
+  const tb=$("adays");tb.textContent="";
+  all.filter(x=>x.day_dev_pct!=null).slice(-14).reverse().forEach(x=>{const tr=document.createElement("tr");
+    const big=Math.abs(x.day_dev_pct)>=20,ok=Math.abs(x.day_dev_pct)<10;
+    [shortDay(x.forecast_date),f1(x.day_mean_real),f1(x.day_mean_pred),pct(x.day_dev_pct),pct(x.day_dev_pct_mean7d),f1(x.mae)].forEach((v,k)=>{
+      const td=document.createElement("td");td.textContent=v;
+      if(k===3){td.style.fontWeight="600";if(big)td.style.color=css("--crit");else if(ok)td.style.color=css("--goodtx")}
+      tr.append(td)});
+    tr.style.cursor="pointer";tr.onclick=()=>{if(S.dates.includes(x.forecast_date))selectDay(x.forecast_date)};tb.append(tr)});
 }
 function renderAccuracy(a){
   const el=$("akpis");el.textContent="";const all=a.items||[];
   if(!all.length){$("achart").textContent="Încă nu există zile evaluate.";return}
   document.querySelectorAll("#arange button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===S.arange)));
   const items=S.arange==="30"?all.slice(-30):all;
-  renderPhases(all);
+  renderPhases(all);renderDays(all);
   const m=avgOf(items,"mae"),r=avgOf(items,"mae_mean7d"),last7=all.slice(-7),first7=all.slice(0,7),ok=items.filter(x=>x.on_time===true);
   el.append(kpi(S.arange==="30"?"Eroare medie, 30 de zile":"Eroare medie, toată perioada",f1(m),"€/MWh",`${items.length} zile`+(r!=null?` · media 7 zile: ${f1(r)}`:"")));
   el.append(kpi("Primele 7 zile → ultimele 7",`${f0(avgOf(first7,"mae"))} → ${f0(avgOf(last7,"mae"))}`,"€/MWh",`media 7 zile: ${f0(avgOf(first7,"mae_mean7d"))} → ${f0(avgOf(last7,"mae_mean7d"))}`));
+  const dv=items.filter(x=>x.day_dev_pct!=null),ad=dv.map(x=>Math.abs(x.day_dev_pct)).sort((p,q)=>p-q),
+    ad7=items.filter(x=>x.day_dev_pct_mean7d!=null).map(x=>Math.abs(x.day_dev_pct_mean7d));
+  if(ad.length)el.append(kpi("Abaterea mediei zilei",f1(ad.reduce((s,v)=>s+v,0)/ad.length),"%",
+    `tipic (mediana) ${f1(ad[Math.floor(ad.length/2)])}% · sub 10%: ${ad.filter(v=>v<10).length}/${ad.length} zile`+(ad7.length?` · media 7 zile: ${f1(ad7.reduce((s,v)=>s+v,0)/ad7.length)}%`:"")));
   el.append(kpi("Real în banda de 90%",f0(100*avgOf(items,"coverage_90")),"%","ținta: 90%"));
   el.append(kpi("Prognoze făcute la timp",`${ok.length}/${items.length}`,"",ok.length&&ok.length<items.length?`eroare pe cele la timp: ${f1(avgOf(ok,"mae"))}`:"înainte de 13:00"));
   // medii mobile pe 7 zile (tendinta)
@@ -544,6 +565,7 @@ function renderAccuracy(a){
     const on=()=>{tip.textContent="";const t=document.createElement("div");t.className="t";t.textContent=niceDay(x.forecast_date);tip.append(t);
       const row=(nm,v)=>{const rr=document.createElement("div");rr.className="r";const a=document.createElement("span");a.textContent=nm;const b=document.createElement("b");b.textContent=v;rr.append(a,b);tip.append(rr)};
       row("Eroare prognoză",f1(x.mae));if(x.mae_mean7d!=null)row("Eroare media 7 zile",f1(x.mae_mean7d));
+      if(x.day_dev_pct!=null)row("Abaterea mediei zilei",`${pct(x.day_dev_pct)} (${f0(x.day_mean_pred)} față de ${f0(x.day_mean_real)})`);
       if(tm[i]!=null)row("Tendință (7 zile)",f1(tm[i]));row("Real în banda de 90%",f0(100*x.coverage_90)+"%");
       row("Model",x.model_version||"–");row("Făcută",x.on_time===false?"după închidere":x.on_time?"la timp":"–");
       const bb=wrap.getBoundingClientRect(),px=cx/W*bb.width;tip.style.opacity=1;const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(px-tw/2,0),bb.width-tw)+"px";tip.style.top="0px"};

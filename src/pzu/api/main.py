@@ -141,22 +141,33 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         days = sorted(set(pd.to_datetime(ts, utc=True).dt.tz_convert(TZ).dt.date), reverse=True)
         return {"dates": [d.isoformat() for d in days[:limit]]}
 
-    def _baseline_errors(days: list) -> dict:
-        """Eroarea medie a referintei simple (media pe 7 zile la aceeasi ora) pe zilele evaluate."""
+    def _daily_stats(days: list) -> dict:
+        """Pe zilele evaluate: eroarea referintei simple (media pe 7 zile la aceeasi ora) si abaterea mediei zilei
+        (media prognozata fata de media reala, in %), pentru model si pentru media pe 7 zile."""
         if not days:
             return {}
         start, end = day_index(min(days))[0], day_index(max(days))[-1]
+        c = db.price_forecast.c
         with engine.connect() as conn:
-            fc = pd.read_sql(select(db.price_forecast.c.timestamp, db.price_forecast.c.mean7d_price).where(
-                db.price_forecast.c.timestamp >= start.to_pydatetime(), db.price_forecast.c.timestamp <= end.to_pydatetime()), conn)
+            fc = pd.read_sql(select(c.timestamp, c.predicted_price, c.mean7d_price).where(
+                c.timestamp >= start.to_pydatetime(), c.timestamp <= end.to_pydatetime()), conn)
         if fc.empty:
             return {}
         fc["timestamp"] = pd.to_datetime(fc["timestamp"], utc=True)
-        fc = fc.set_index("timestamp")["mean7d_price"].astype(float).sort_index()
-        actual = db.read_actual_ro(engine, fc.index)
-        err = (fc - actual.reindex(fc.index)).abs().dropna()
-        by_day = err.groupby(err.index.tz_convert(TZ).date)
-        return {d.isoformat(): _round(v.mean()) for d, v in by_day if len(v) >= 92}
+        fc = fc.set_index("timestamp").astype(float).sort_index()
+        fc["actual"] = db.read_actual_ro(engine, fc.index).reindex(fc.index)
+        out = {}
+        for d, g in fc.groupby(fc.index.tz_convert(TZ).date):
+            g = g.dropna(subset=["actual"])
+            if len(g) < 92:
+                continue
+            real = g["actual"].mean()
+            dev = lambda col: _round(100 * (g[col].mean() / real - 1)) if abs(real) > 1 and g[col].notna().all() else None
+            e7 = (g["mean7d_price"] - g["actual"]).abs().dropna()
+            out[d.isoformat()] = {"mae_mean7d": _round(e7.mean()) if len(e7) >= 92 else None,
+                                  "day_mean_pred": _round(g["predicted_price"].mean()), "day_mean_real": _round(real),
+                                  "day_dev_pct": dev("predicted_price"), "day_dev_pct_mean7d": dev("mean7d_price")}
+        return out
 
     @app.get("/api/v1/accuracy")
     def accuracy(days: int = Query(30, ge=1, le=365)):
@@ -167,9 +178,11 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         acc = acc[acc["forecast_date"] >= date.today() - timedelta(days=days)].sort_values("forecast_date")
         items = [{k: (v.isoformat() if isinstance(v, date) else (None if pd.isna(v) else v))
                   for k, v in r.items()} for r in acc.to_dict("records")]
-        base = _baseline_errors(acc["forecast_date"].tolist())
+        stats = _daily_stats(acc["forecast_date"].tolist())
         for it in items:
-            it["mae_mean7d"] = base.get(it["forecast_date"])
+            st = stats.get(it["forecast_date"], {})
+            for k in ("mae_mean7d", "day_mean_pred", "day_mean_real", "day_dev_pct", "day_dev_pct_mean7d"):
+                it[k] = st.get(k)
         late = acc[acc["on_time"] == False] if "on_time" in acc else acc.iloc[0:0]   # noqa: E712
         ok = acc.drop(late.index)
         return {"days": len(items), "mean_mae": _round(acc["mae"].mean()) if len(acc) else None,

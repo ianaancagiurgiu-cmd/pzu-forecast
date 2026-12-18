@@ -213,6 +213,11 @@ def test_api_dates_accuracy_and_dashboard(client):
     assert "2026-03-02" in client.get("/api/v1/forecast/dates").json()["dates"]
     acc = client.get("/api/v1/accuracy").json()
     assert "items" in acc and all("mae_mean7d" in it for it in acc["items"])
+    year = client.get("/api/v1/accuracy", params={"days": 365}).json()["items"]
+    for it in year:   # abaterea mediei zilei: prognoza fata de real, in %
+        assert {"day_dev_pct", "day_dev_pct_mean7d", "day_mean_pred", "day_mean_real"} <= set(it)
+        if it["day_dev_pct"] is not None:
+            assert it["day_dev_pct"] == pytest.approx(100 * (it["day_mean_pred"] / it["day_mean_real"] - 1), abs=0.05)
     page = client.get("/")
     assert page.status_code == 200 and "Prognoză preț PZU" in page.text
     assert client.get("/health").json() == {"status": "ok"}
