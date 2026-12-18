@@ -125,8 +125,8 @@ const STATIC=typeof window.PZU_DATA!=="undefined";
 const f1=v=>v==null||isNaN(v)?"–":Number(v).toLocaleString("ro-RO",{minimumFractionDigits:1,maximumFractionDigits:1});
 const f0=v=>v==null||isNaN(v)?"–":Math.round(v).toLocaleString("ro-RO");
 const sgn=v=>(v>0?"+":v<0?"−":"")+f1(Math.abs(v));
-// abatere: verde sub 10%, galben 10-20%, rosu peste 20%; la preturi sub 20 EUR/MWh procentul nu are sens, folosim EUR/MWh
-const devCls=(pc,eur,real)=>{const v=real!=null&&Math.abs(real)<20?Math.abs(eur):Math.abs(pc);return v<10?"ok":v<20?"mid":"bad"};
+// abatere: verde sub 15%, galben 15-25%, rosu peste 25%; la preturi sub 20 EUR/MWh procentul nu are sens, folosim EUR/MWh
+const devCls=(pc,eur,real)=>{const v=real!=null&&Math.abs(real)<20?Math.abs(eur):Math.abs(pc);return v<15?"ok":v<25?"mid":"bad"};
 const chip=(txt,cls)=>{const s=document.createElement("span");s.className="dv "+cls;s.textContent=txt;return s};
 const pct=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+f1(Math.abs(v))+"%";
 const hhmm=s=>s.slice(11,16);
@@ -168,12 +168,12 @@ async function j(u){
 <section class="card" aria-labelledby="dvtitle">
   <div class="card-h"><div><h2 id="dvtitle">Cât de bine a mers prognoza: pe zile</h2><div class="sub">ultimele 14 zile · click pe o zi ca să vezi orele ei</div></div></div>
   <div class="tbl" style="max-height:none"><table><thead><tr><th>Zi</th><th>Real</th><th>Prognoză</th><th>Abatere</th><th>Media 7 zile ar fi avut</th></tr></thead><tbody id="adays"></tbody></table></div>
-  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Media 7 zile ar fi avut” e abaterea metodei simple de comparație (media ultimei săptămâni), ca să se vadă dacă modelul a fost mai bun.</p>
+  <p class="note"><span class="dv ok">sub 15%</span> bine · <span class="dv mid">15–25%</span> acceptabil · <span class="dv bad">peste 25%</span> abatere mare. Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Media 7 zile ar fi avut” e abaterea metodei simple de comparație (media ultimei săptămâni), ca să se vadă dacă modelul a fost mai bun.</p>
 </section>
 <section class="card" aria-labelledby="hdtitle">
   <div class="card-h"><div><h2 id="hdtitle">Cât de bine a mers prognoza: pe ore</h2><div class="sub" id="hdsub"></div></div></div>
   <div id="hdbody"></div>
-  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Fiecare oră e media celor 4 intervale de 15 minute. Când prețul real e sub 20 €/MWh procentul nu are sens (o diferență mică dă sute de procente), așa că acolo culoarea se ia după diferența în €/MWh (sub 10, 10–20, peste 20).</p>
+  <p class="note"><span class="dv ok">sub 15%</span> bine · <span class="dv mid">15–25%</span> acceptabil · <span class="dv bad">peste 25%</span> abatere mare. Fiecare oră e media celor 4 intervale de 15 minute. Când prețul real e sub 20 €/MWh procentul nu are sens (o diferență mică dă sute de procente), așa că acolo culoarea se ia după diferența în €/MWh (sub 15, 15–25, peste 25).</p>
 </section>
 </div>
 
