@@ -31,6 +31,8 @@
   --div-neg:#3987e5;--div-mid:#383835;--div-pos:#e66767;
   --seq0:#1c2c42;--seq1:#86b6ef;--shadow:none}
 *{box-sizing:border-box}
+.dv{display:inline-block;padding:1px 8px;border-radius:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.dv.ok{background:rgba(12,163,12,.14);color:var(--goodtx)}.dv.mid{background:rgba(250,178,25,.24);color:var(--warntx)}.dv.bad{background:rgba(208,59,59,.15);color:var(--crit)}
 body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
 main{max-width:1180px;margin:auto;padding:16px}
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin:6px 0 14px}
@@ -121,6 +123,9 @@ const STATIC=typeof window.PZU_DATA!=="undefined";
 const f1=v=>v==null||isNaN(v)?"–":Number(v).toLocaleString("ro-RO",{minimumFractionDigits:1,maximumFractionDigits:1});
 const f0=v=>v==null||isNaN(v)?"–":Math.round(v).toLocaleString("ro-RO");
 const sgn=v=>(v>0?"+":v<0?"−":"")+f1(Math.abs(v));
+// abatere: verde sub 10%, galben 10-20%, rosu peste 20%; la preturi sub 20 EUR/MWh procentul nu are sens, folosim EUR/MWh
+const devCls=(pc,eur,real)=>{const v=real!=null&&Math.abs(real)<20?Math.abs(eur):Math.abs(pc);return v<10?"ok":v<20?"mid":"bad"};
+const chip=(txt,cls)=>{const s=document.createElement("span");s.className="dv "+cls;s.textContent=txt;return s};
 const pct=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+f1(Math.abs(v))+"%";
 const hhmm=s=>s.slice(11,16);
 const DOW=["duminică","luni","marți","miercuri","joi","vineri","sâmbătă"],MON=["ian","feb","mar","apr","mai","iun","iul","aug","sep","oct","nov","dec"];
@@ -178,6 +183,12 @@ async function j(u){
   <div class="legend" id="legend"></div>
   <div class="chartwrap" id="cwrap"><div id="chart"></div><div class="tip" id="tip" role="status"></div></div>
   <p class="note" id="cnote">Banda albastră: intervalul în care prețul real ar trebui să cadă în 9 cazuri din 10. Zonele colorate pe fundal marchează cele mai ieftine și cele mai scumpe 2 ore consecutive.</p>
+</section>
+
+<section class="card" aria-labelledby="hdtitle">
+  <div class="card-h"><div><h2 id="hdtitle">Pe ore: prognoză față de real</h2><div class="sub" id="hdsub"></div></div></div>
+  <div id="hdbody"></div>
+  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Fiecare oră e media celor 4 intervale de 15 minute. Când prețul real e sub 20 €/MWh procentul nu are sens (o diferență mică dă sute de procente), așa că acolo culoarea se ia după diferența în €/MWh (sub 10, 10–20, peste 20).</p>
 </section>
 
 <section class="card" aria-labelledby="rtitle">
@@ -243,7 +254,7 @@ async function j(u){
   <div class="chartwrap" id="awrap"><div id="achart"></div><div class="tip" id="atip" role="status"></div></div>
   <h2 style="margin:18px 0 8px">Media zilei: prognoză față de real, ultimele 14 zile</h2>
   <div class="tbl" style="max-height:none"><table><thead><tr><th>Zi</th><th>Real</th><th>Prognoză</th><th>Abatere</th><th>Abatere media 7 zile</th><th>Eroare pe interval</th></tr></thead><tbody id="adays"></tbody></table></div>
-  <p class="note">Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Eroare pe interval” e media erorilor pe cele 96 de intervale de 15 minute și arată dacă a prins și orele.</p>
+  <p class="note"><span class="dv ok">sub 10%</span> bine · <span class="dv mid">10–20%</span> acceptabil · <span class="dv bad">peste 20%</span> abatere mare. Abatere = cu cât a diferit prețul mediu prognozat al zilei de prețul mediu real (€/MWh și %); arată dacă modelul a prins nivelul zilei. „Eroare pe interval” e media erorilor pe cele 96 de intervale de 15 minute și arată dacă a prins și orele.</p>
   <h2 style="margin:18px 0 8px">Pe etape ale modelului</h2>
   <div class="tbl" style="max-height:none"><table><thead><tr><th>Etapa</th><th>Zile</th><th>Eroare prognoză</th><th>Eroare media 7 zile</th><th>Mai bună cu</th><th>Abaterea mediei zilei</th><th>Real în banda 90%</th><th>Făcute la timp</th></tr></thead><tbody id="phases"></tbody></table></div>
   <p class="note">Eroare medie = cu cât s-a înșelat prognoza, în medie, pe fiecare interval de 15 minute (€/MWh); mai mic e mai bine. Linia continuă e media ultimelor 7 zile, ca să se vadă tendința peste zgomotul zilnic. „Media 7 zile” e metoda simplă de comparație: prețul de la aceeași oră, mediat pe ultima săptămână. Barele estompate sunt zile prognozate după închiderea pieței (13:00). Etapele scurte au puține zile, deci cifrele lor se pot schimba mult; piața a fost și ea foarte agitată în noiembrie.</p>
@@ -278,9 +289,9 @@ const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function series(f,res){
   const it=f.intervals;
   if(res===15)return it.map(x=>({t:hhmm(x.start),t2:hhmm(x.end),p:x.predicted_price,lo:x.ci_90_lower,hi:x.ci_90_upper,r:x.actual_price,m:x.mean_7d_price,x:x.blend_price}));
-  const g={};it.forEach(x=>{const h=x.start.slice(11,13);(g[h]=g[h]||[]).push(x)});
+  const g={};it.forEach(x=>{const h=x.start.slice(11,13);(g[h]=g[h]||[]).push(x)});   // cheile "10".."23" ar veni inaintea lui "00": sortam explicit
   const avg=(a,k)=>a.some(z=>z[k]==null)?null:a.reduce((s,z)=>s+z[k],0)/a.length;
-  return Object.keys(g).map(h=>({t:h+":00",t2:String((+h+1)%24).padStart(2,"0")+":00",p:avg(g[h],"predicted_price"),lo:avg(g[h],"ci_90_lower"),hi:avg(g[h],"ci_90_upper"),r:avg(g[h],"actual_price"),m:avg(g[h],"mean_7d_price"),x:avg(g[h],"blend_price")}));
+  return Object.keys(g).sort().map(h=>({t:h+":00",t2:String((+h+1)%24).padStart(2,"0")+":00",p:avg(g[h],"predicted_price"),lo:avg(g[h],"ci_90_lower"),hi:avg(g[h],"ci_90_upper"),r:avg(g[h],"actual_price"),m:avg(g[h],"mean_7d_price"),x:avg(g[h],"blend_price")}));
 }
 function windows(it,len=8){ // cea mai ieftina / scumpa fereastra de `len` intervale consecutive (2 ore)
   let best=null,worst=null;
@@ -483,6 +494,22 @@ async function renderBattery(day){
 }
 
 /* ---------- tabel ---------- */
+function renderHourDev(){
+  const f=S.f,d=series(f,60),el=$("hdbody");el.textContent="";
+  if(!d.some(x=>x.r!=null)){$("hdsub").textContent="";const p=document.createElement("p");p.className="sub";
+    p.textContent="Prețul real pentru această zi nu e încă publicat (apare după 13:00 în ziua dinainte). Alege o zi trecută ca să vezi abaterile.";el.append(p);return}
+  const rows=d.filter(x=>x.r!=null).map(x=>{const e=x.p-x.r,pc=Math.abs(x.r)>=20?100*e/x.r:null;return {...x,e,pc,cls:devCls(pc??0,e,x.r)}});
+  const n={ok:0,mid:0,bad:0};rows.forEach(x=>n[x.cls]++);
+  $("hdsub").textContent=`${niceDay(f.date)} · ${n.ok===1?"o oră":n.ok+" ore"} bine, ${n.mid} acceptabil${n.mid===1?"ă":"e"}, ${n.bad} cu abatere mare (din ${rows.length})`;
+  const wrap=document.createElement("div");wrap.className="tbl";wrap.style.maxHeight="none";
+  const t=document.createElement("table"),th=document.createElement("thead"),hr=document.createElement("tr");
+  ["Ora","Real","Prognoză","Diferență €/MWh","Abatere"].forEach(h=>{const c=document.createElement("th");c.textContent=h;hr.append(c)});th.append(hr);
+  const tb=document.createElement("tbody");
+  rows.forEach(x=>{const tr=document.createElement("tr");
+    [`${x.t}–${x.t2}`,f1(x.r),f1(x.p),sgn(x.e),null].forEach(v=>{const c=document.createElement("td");
+      if(v===null)c.append(chip(x.pc==null?"–":pct(x.pc),x.cls));else c.textContent=v;tr.append(c)});tb.append(tr)});
+  t.append(th,tb);wrap.append(t);el.append(wrap);
+}
 function renderTable(){
   const f=S.f,d=series(f,S.res),hasR=d.some(x=>x.r!=null),w=windows(f.intervals),per=S.res===15?1:4;
   $("tsub").textContent=S.res===15?"96 de intervale de 15 minute":"24 de ore (media celor 4 sferturi)";
@@ -517,10 +544,9 @@ function renderPhases(items){
 function renderDays(all){
   const tb=$("adays");tb.textContent="";
   all.filter(x=>x.day_dev_pct!=null).slice(-14).reverse().forEach(x=>{const tr=document.createElement("tr");
-    const big=Math.abs(x.day_dev_pct)>=20,ok=Math.abs(x.day_dev_pct)<10;
     [shortDay(x.forecast_date),f1(x.day_mean_real),f1(x.day_mean_pred),pct(x.day_dev_pct),pct(x.day_dev_pct_mean7d),f1(x.mae)].forEach((v,k)=>{
-      const td=document.createElement("td");td.textContent=v;
-      if(k===3){td.style.fontWeight="600";if(big)td.style.color=css("--crit");else if(ok)td.style.color=css("--goodtx")}
+      const td=document.createElement("td");
+      if(k===3)td.append(chip(v,devCls(x.day_dev_pct,x.day_mean_pred-x.day_mean_real,x.day_mean_real)));else td.textContent=v;
       tr.append(td)});
     tr.style.cursor="pointer";tr.onclick=()=>{if(S.dates.includes(x.forecast_date))selectDay(x.forecast_date)};tb.append(tr)});
 }
@@ -682,7 +708,7 @@ async function selectDay(day){
     S.f=f;S.s=s;
     if(STATIC){$("csv").href=csvLink(f);$("csv").download=`prognoza_pzu_${day}.csv`;$("xlsx").style.display="none"}
     else{$("csv").href=`/api/v1/forecast/pzu/export?date=${day}&format=csv`;$("xlsx").href=`/api/v1/forecast/pzu/export?date=${day}&format=xlsx`}
-    renderStatus(f);renderKpis(f,prevF);drawMain();renderHeat();renderWindows();renderTable();renderVersions(day);renderBattery(day);
+    renderStatus(f);renderKpis(f,prevF);drawMain();renderHeat();renderWindows();renderHourDev();renderTable();renderVersions(day);renderBattery(day);
     $("events").textContent="";loadRegion(day);
     if(S.acc)renderAccuracy(S.acc);
     try{history.replaceState(null,"","#"+day)}catch(e){}
