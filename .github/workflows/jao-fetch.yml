@@ -1,0 +1,23 @@
+name: Fetch JAO
+# Date flow-based Core (JAO) pentru test; probe = verifica structura si ora publicarii; history = istoric -> release data-latest (jao_maxnetpos.csv). Doar manual.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "probe sau history", default: "probe" }
+      days: { description: "zile de istoric", default: "800" }
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pandas requests
+      - run: python scripts/fetch_jao.py ${{ inputs.mode }} ${{ inputs.days }}
+      - if: inputs.mode == 'history'
+        run: gzip -f jao_maxnetpos.csv && gh release upload data-latest jao_maxnetpos.csv.gz --clobber
