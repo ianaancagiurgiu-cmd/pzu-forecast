@@ -390,3 +390,23 @@ Walk-forward, fereastră 365 de zile, reantrenare săptămânală:
 | + prognoza eoliană RO ENTSO-E (limită: nepublicată dimineața) | 24,88 | 48,39 | 151,1 | +0,41 ± 0,35 |
 
 Câștigul cu date disponibile dimineața nu e semnificativ. Rămâne netestată capacitatea interconexiunilor (JAO, flow-based).
+
+## Audit după 2 luni live (21 oct – 21 dec 2026) și două idei noi (`scripts/audit_experiment.py`, 399 de zile): neadoptate
+
+Live, 63 de zile: MAE 47,0 €/MWh (media pe 7 zile 64,4), fără tendință sistematică (bias −0,3). Eroarea vine din două
+părți aproape egale: nivelul zilei (≈34 €/MWh) și forma zilei (≈34). Pe zilele în care prețul mediu sare cu peste 15% față
+de ieri (23 din 62), MAE e 60–70 și prognoza rămâne „în urmă” (bias ±48); pe zilele stabile MAE e 35. Eroarea de nivel
+nu se repetă de la o zi la alta (autocorelație 0,12), deci o corecție după erorile recente nu ajută (confirmat și de V1 mai sus).
+Prognozele de rezervă de la 07:00 (fără consumul vecinilor) au MAE 61 față de 52 pentru versiunea finală.
+Intervalul de 90% a acoperit 84,7%.
+
+| Variantă | MAE | ultimele 30 de zile | Crăciun – Bobotează | zile cu sărbători în regiune | baterie |
+|---|---|---|---|---|---|
+| v3 (în producție) | 26,00 | 55,20 | 14,92 | 22,45 | 79,5% |
+| + sărbătorile din DE, AT, HU, BG, CZ, PL și perioada 24 dec – 1 ian | 25,92 | 55,38 | 14,57 | 22,27 | 79,2% |
+| forma zilei întinsă ×1,1 / ×1,2 / ×1,3 | 26,74 / 28,22 / 30,23 | – | – | – | 79,5% |
+
+Sărbătorile: +0,08 ± 0,16, nesemnificativ. Forma întinsă: mai rea (−0,74 ± 0,18 la ×1,1). Modelul pare prea „plat”
+(variația în zi e cu ~10–20% sub cea reală), dar asta e normal pentru o prognoză care minimizează eroarea medie: vârfurile
+nu se știu exact, iar întinderea mărește eroarea când vârful nu cade unde trebuie. La Crăciunul trecut, prognoza a fost în
+medie cu ~6% peste real (25 dec +30%, 1 ian +17%).
