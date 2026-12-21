@@ -410,3 +410,20 @@ Sărbătorile: +0,08 ± 0,16, nesemnificativ. Forma întinsă: mai rea (−0,74 
 (variația în zi e cu ~10–20% sub cea reală), dar asta e normal pentru o prognoză care minimizează eroarea medie: vârfurile
 nu se știu exact, iar întinderea mărește eroarea când vârful nu cade unde trebuie. La Crăciunul trecut, prognoza a fost în
 medie cu ~6% peste real (25 dec +30%, 1 ian +17%).
+
+## Capacitatea interconexiunilor: flow-based Core, JAO (`scripts/jao_experiment.py`, 399 de zile, dec 2026): neadoptat încă
+
+Date: JAO Publication Tool (public, fără cont), pozițiile nete maxime din calculul final D-1 (`maxNetPos`, pe oră): cât
+poate importa și exporta România, Ungaria, Slovacia, Croația, Austria, plus granița RO–BG din Core. Descărcare:
+workflow `Fetch JAO` (`scripts/fetch_jao.py`, release `jao_maxnetpos.csv.gz`), 793 de zile. Pe 21 dec, datele pentru
+22 dec erau publicate la 12:18 ora României (ora exactă a publicării nu e încă verificată).
+
+| Variantă | MAE | ultimele 30 de zile | zile cu salt >15% | 10 dec | 18 dec | baterie |
+|---|---|---|---|---|---|---|
+| v3 (în producție) | 26,00 | 55,20 | 30,23 | 169,3 | 56,2 | 79,5% |
+| + capacitatea României (import/export, schimbarea față de ieri, RO–BG) | 25,55 | 55,53 | 29,48 | 113,2 | 41,4 | 79,7% |
+| + România și regiunea | 25,51 | 54,77 | 29,81 | 106,4 | 49,7 | 79,7% |
+
+Câștig +0,45 ± 0,55 (România) și +0,49 ± 0,59 (cu regiunea): pozitiv, dar nu semnificativ. Tot câștigul e în a doua
+jumătate a perioadei (−0,03 / +0,94), iar 10 dec e mult mai bine prins (169 → 113). De retestat în ianuarie, cu mai multe
+zile; înainte de adoptare trebuie verificat că datele apar înainte de ultima rulare a dimineții.
