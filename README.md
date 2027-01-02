@@ -427,3 +427,17 @@ workflow `Fetch JAO` (`scripts/fetch_jao.py`, release `jao_maxnetpos.csv.gz`), 7
 Câștig +0,45 ± 0,55 (România) și +0,49 ± 0,59 (cu regiunea): pozitiv, dar nu semnificativ. Tot câștigul e în a doua
 jumătate a perioadei (−0,03 / +0,94), iar 10 dec e mult mai bine prins (169 → 113). De retestat în ianuarie, cu mai multe
 zile; înainte de adoptare trebuie verificat că datele apar înainte de ultima rulare a dimineții.
+
+## Ziua de după o sărbătoare (`scripts/holiday_lag_experiment.py`, 400 de zile, ian 2027): neadoptat
+
+Pe 1 ian 2027 prețul regional a căzut (RO 13–61 €/MWh noaptea și la prânz, Germania 1–11), iar prognoza a fost 78–145.
+Pe 2 ian modelul a copiat golul de prânz de pe 1 ian (44 prognozat, 112 real la ora 12) și a ratat seara (92 față de 161).
+
+| Variantă | MAE, toate | zile de sărbătoare | zile de după sărbătoare |
+|---|---|---|---|
+| v3 (în producție) | 26,93 | 24,31 | 24,35 |
+| + indicatori „ieri / acum 7 zile a fost sărbătoare” | 26,85 | 24,68 | 24,71 |
+| prețurile de ieri (sărbătoare) înlocuite cu cele de alaltăieri | 27,22 | 24,84 | 25,96 |
+| media v3 + înlocuire, doar după sărbătoare | 26,93 | 24,47 | 24,34 |
+
+Nicio variantă nu ajută. Sunt puține exemple (21 de zile după sărbătoare în perioada testată).
